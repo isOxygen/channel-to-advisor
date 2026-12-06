@@ -4,7 +4,16 @@ Turn a YouTube channel into an AI advisor you can audit.
 
 I run a few small businesses (an electronic music collective with 20k+ attendees, marketing consulting, and I help run an online English school) and I wanted advice from people like Gary Vaynerchuk applied to *my* numbers, not generic summaries. LLM summaries of a channel are confident and unverifiable. So I built a pipeline where every rule the advisor uses points to the exact video and minute it came from, and a script checks that it's really there.
 
-I've run it on four channels so far (815 videos total): sales, management, entrepreneurship and social media. This repo has the pipeline plus the full social media example: 192 GaryVee videos (Nov 2024 to Nov 2026, ~95 hours) distilled into 20 lines of reasoning and 32 formulas.
+I've run it on four channels so far (815 videos, ~430 hours). All four advisors are in this repo:
+
+| Advisor | Channel | Videos | Lines of reasoning | Calculator test |
+|---|---|---|---|---|
+| Social media | [Gary Vaynerchuk](https://www.youtube.com/@garyvee) (EN) | 192 | 20 | 43/43 |
+| Sales | [Alfredo Soares](https://www.youtube.com/@alfredosoares) (PT) | 120 | 20 | 22/22 |
+| Entrepreneurship | [Bruno Faggion](https://www.youtube.com/@bruno_faggion) (PT) | 336 | 22 | 24/24 |
+| Management | [Bruno Nardon](https://www.youtube.com/@bruno.nardon) (PT) | 167 | 19 | 21/21 |
+
+"Calculator test" = how many of the author's own on-video calculations the advisor's calculator reproduces.
 
 ## How it works
 
@@ -59,7 +68,12 @@ example-garyvee/
   consolidado-ids.json  which videos support each line
   skill/SKILL.md     agent skill that applies the doctrine to a real decision
   skill/contas.py    calculator, `python3 contas.py teste`
+example-alfredo-soares/   same structure (sales)
+example-bruno-faggion/    same structure (entrepreneurship)
+example-bruno-nardon/     same structure (management)
 ```
+
+The four skills know about each other: a question with a sales half and a management half gets split, and each advisor says which part belongs to the other.
 
 Transcripts and per-video notes aren't included (they're derived from someone else's content). `pipeline/baixar.sh` rebuilds them from the public channel.
 
