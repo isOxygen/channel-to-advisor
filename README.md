@@ -79,6 +79,16 @@ Transcripts and per-video notes aren't included (they're derived from someone el
 
 The prompts and the doctrine are in Brazilian Portuguese, because that's the language I work in. The pipeline itself is language-agnostic.
 
+## Try it offline
+
+From the repository root, run the caption tests and all four advisor calculators with Python 3. No API keys or downloads are needed.
+
+```bash
+bash tests/check.sh
+```
+
+The calculators compare results against 110 built-in examples. These checks do not verify the original videos. If you find a discrepancy, open an issue with the advisor name, video timestamp, inputs, expected result and actual output. For caption bugs, include a short synthetic VTT sample.
+
 ## Run it on another channel
 
 ```bash

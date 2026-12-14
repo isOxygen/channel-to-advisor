@@ -14,15 +14,15 @@ def parse(path):
         m = re.match(r'(\d+):(\d+):(\d+)[\.,](\d+)\s+-->', lines[0]) or (len(lines)>1 and re.match(r'(\d+):(\d+):(\d+)[\.,](\d+)\s+-->', lines[1]))
         if not m: continue
         t = int(m.group(1))*3600+int(m.group(2))*60+int(m.group(3))
-        text=' '.join(clean(l) for l in lines if '-->' not in l and not l.strip().isdigit())
-        text=re.sub(r'\s+',' ',text).strip()
-        if not text or text==last: continue
-        # rolling captions: new block often starts with the previous line; drop the overlap
-        if last and text.startswith(last):
-            text=text[len(last):].strip()
-            if not text: continue
-        last=' '.join(lines[-1:]) and clean(lines[-1]); last=re.sub(r'\s+',' ',last).strip()
-        out.append((t,text))
+        payload = lines[1:] if '-->' in lines[0] else lines[2:]
+        rows = [' '.join(clean(line).split()) for line in payload]
+        rows = [row for row in rows if row]
+        if not rows: continue
+        # Remove only a repeated full line, preserving numbers like 10 and 100.
+        fresh = rows[1:] if rows[0] == last else rows
+        last = rows[-1]
+        if fresh:
+            out.append((t, ' '.join(fresh)))
     # merge into ~30s paragraphs
     paras=[]; cur=[]; t0=None
     for t,tx in out:
