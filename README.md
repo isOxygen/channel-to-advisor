@@ -2,9 +2,25 @@
 
 Turn a YouTube channel into an AI advisor you can audit.
 
-I run a few small businesses (an electronic music collective with 20k+ attendees, marketing consulting, and I help run an online English school) and I wanted advice from people like Gary Vaynerchuk applied to *my* numbers, not generic summaries. LLM summaries of a channel are confident and unverifiable. So I built a pipeline where every rule the advisor uses points to the exact video and minute it came from, and a script checks that it's really there.
+## Try a real example
 
-I've run it on four channels so far (815 videos, ~430 hours). All four advisors are in this repo:
+A B2B account averages 500 views per post. One post gets 47,000. How far above baseline was it?
+
+Run this from the repository root with Python 3. No API key, downloads or model required.
+
+```bash
+python3 -I example-garyvee/skill/contas.py sobre_indexacao --views_peca 47000 --media_conta 500
+```
+
+The result is **94.0**, or 94 times the account average. Change either number to compare your own post. The ratio measures reach and says nothing about sales.
+
+Trace the calculation from [the Python function](example-garyvee/skill/contas.py) to [rule K3](example-garyvee/doctrine.md#L420) and [the cited video at 25:32](https://youtu.be/78C3TNRbVyY?t=1532). The rule leaves the threshold for promotion open.
+
+## Four worked examples
+
+I wanted advice I could apply to my own businesses and check against the original speaker. Each example includes a video inventory, cited reasoning, an agent skill and a calculator.
+
+The four inventories cover 817 videos (about 429 hours). I analyzed **815** after excluding [two recordings with unusable transcripts](example-bruno-nardon/doctrine.md). The table counts analyzed videos.
 
 | Advisor | Channel | Videos | Lines of reasoning | Calculator test |
 |---|---|---|---|---|
@@ -13,9 +29,11 @@ I've run it on four channels so far (815 videos, ~430 hours). All four advisors 
 | Entrepreneurship | [Bruno Faggion](https://www.youtube.com/@bruno_faggion) (PT) | 336 | 22 | 24/24 |
 | Management | [Bruno Nardon](https://www.youtube.com/@bruno.nardon) (PT) | 167 | 19 | 21/21 |
 
-"Calculator test" = how many of the author's own on-video calculations the advisor's calculator reproduces.
+"Calculator test" = built-in arithmetic checks passed, including cases where a speaker's estimate differs from the calculated result.
 
-## How it works
+[Contribute](CONTRIBUTING.md) · [Report a security issue](SECURITY.md) · [Release notes](CHANGELOG.md)
+
+## How it works (Gary Vaynerchuk example)
 
 ```
 YouTube channel
@@ -28,7 +46,7 @@ one structured note per video                        prompt-fichador.md, fichame
   (question it answers, step-by-step reasoning,
    rules, numbers, caveats, sales pitch, speaker:
    [A] author vs [C: name] guest, every item [mm:ss])
-  │  check every cited minute exists in that transcript
+  │  flag missing timestamps and suspiciously late citations
   ▼                                                  conferir_fichas.py
 doctrine index → 4 chronological slices → synthesis  digest.py, roteiro-sintese.md
   │  only reasoning repeated in 2+ videos becomes a "line";
@@ -75,7 +93,7 @@ example-bruno-nardon/     same structure (management)
 
 The four skills know about each other: a question with a sales half and a management half gets split, and each advisor says which part belongs to the other.
 
-Transcripts and per-video notes aren't included (they're derived from someone else's content). `pipeline/baixar.sh` rebuilds them from the public channel.
+Transcripts and per-video notes aren't included (they're derived from someone else's content). The downloader fetches captions. Generating the notes requires a separate agent step.
 
 The prompts and the doctrine are in Brazilian Portuguese, because that's the language I work in. The pipeline itself is language-agnostic.
 
@@ -91,19 +109,26 @@ The calculators compare results against 110 built-in examples. These checks do n
 
 ## Run it on another channel
 
+Start with a public channel whose captions you have permission to process. This walkthrough uses English captions. Install yt-dlp, Node.js, Bash, Python 3 and GNU timeout. Start from the repository root in a fresh workspace. Replace CHANNEL with the channel handle and try three videos first.
+
 ```bash
-mkdir -p mychannel/_build && cd mychannel/_build
-yt-dlp --flat-playlist --print "%(id)s\t%(duration)s\t%(view_count)s\t%(title)s" \
+mkdir -p mychannel/_build/subs mychannel/fichamentos
+cp pipeline/* mychannel/_build/
+cd mychannel/_build
+yt-dlp --flat-playlist --playlist-end 3 --print $'%(id)s\t%(duration)s\t%(view_count)s\t%(title)s' \
   https://www.youtube.com/@CHANNEL/videos > lista-videos.tsv
-bash ../../pipeline/baixar.sh 1 200            # PROXY=... if YouTube blocks your IP
-# put the ids you want in janela.txt, then:
-python3 -I ../../pipeline/montar.py
-# split transcripts into batches, run one agent per batch with prompt-fichador.md
-python3 -I ../../pipeline/conferir_fichas.py ..
-python3 -I ../../pipeline/digest.py            # from mychannel/
-# synthesis agents per slice with roteiro-sintese.md, then edit MAP in consolidar.py
-python3 -I ../../pipeline/consolidar.py
-python3 -I ../../pipeline/conferir_doutrina.py ../doctrine.md
+cut -f1 lista-videos.tsv > janela.txt
+bash baixar.sh 1 3
+python3 -I montar.py
 ```
+
+Check the transcript count and inspect any missing captions before continuing. For each transcript in `../transcricoes/`, use [the note prompt](pipeline/prompt-fichador.md) and [template](pipeline/fichamento-template.md) to write `../fichamentos/<video-id>.md`. Review the notes, then run these commands from the same build directory.
+
+```bash
+python3 -I conferir_fichas.py ..
+(cd .. && python3 -I _build/digest.py)
+```
+
+Review suspicious notes before synthesis. Follow [the synthesis guide](pipeline/roteiro-sintese.md) to produce four slice files in the build directory. Adapt the example-specific MAP in your copy of `consolidar.py` and run `python3 -I consolidar.py`. Write the reviewed synthesis to `../doctrine.md` and run `python3 -I conferir_doutrina.py ../doctrine.md`. Check that the reported citation count is nonzero. A timestamp match tells you where to look. Read the source to assess the claim.
 
 Built by Yuri Pontes ([@ybrydmusic](https://x.com/ybrydmusic)).
